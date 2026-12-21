@@ -1,0 +1,24 @@
+{
+  "name": "pi-dcc-mutex",
+  "version": "1.0.0",
+  "description": "Guard that blocks direct shell/file writes to binary DCC assets (.uasset, .blend, .psd ...).",
+  "license": "MIT",
+  "type": "module",
+  "keywords": [
+    "pi-package",
+    "pi-extension"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/XRH66/pi-dcc-mutex.git"
+  },
+  "homepage": "https://github.com/XRH66/pi-dcc-mutex#readme",
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  }
+}
