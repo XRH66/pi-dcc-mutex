@@ -1,14 +1,14 @@
 // starter-slice1/extensions/dcc-mutex/index.ts
 // Upstream 3-tier lock arbitrator slot (L2 Desktop -> L1 Host -> L0 Binary Asset Guard)
 // Calibrated for @earendil-works/pi-coding-agent >= 1.10.0 on Win11 x64:
-// - Covers built-in "write", "edit", "bash", AND "powershell" tools
-// - Blocks PowerShell & POSIX direct mutations of binary DCC assets while allowing controlled bridge CLI scripts
+// - Blocks direct changes to binary DCC assets from file tools, shell commands and task verify commands (assetGuard.ts)
 // - Reserves clean L2/L1 lock slots for future DCC / CUA integrations (zero overhead while no DCC MCP is active)
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as os from "node:os";
+import { findAssetChange } from "./assetGuard.ts";
 
 type LockTier = "L2_DESKTOP" | "L1_HOST" | "L0_ASSET";
 
@@ -45,38 +45,6 @@ function resolveRequiredLocks(toolName: string): Array<{ tier: LockTier; key: st
   return locks;
 }
 
-const BINARY_DCC_ASSET_RE =
-  /(\.uasset|\.umap|\.psd|\.psb|\.blend|\.terrain|[\\/]+__ExternalActors__[\\/]+|[\\/]+__ExternalObjects__[\\/]+)/i;
-
-// Controlled local bridge scripts that legitimately accept .blend / .terrain paths as CLI arguments
-const CONTROLLED_BRIDGE_CLI_RE = /\b(blender_ctl\.py|gaea_ctl\.py|Gaea\.Swarm\.exe|blender\.exe)\b/i;
-
-// Destructive shell / PowerShell verbs & redirection patterns
-const SHELL_MUTATION_RE =
-  /\b(rm|del|erase|mv|move|cp|copy|Remove-Item|ri|Copy-Item|cpi|Move-Item|mi|Set-Content|Add-Content|Out-File|New-Item|ni|git\s+(checkout|reset|clean|merge|rebase|restore))\b|(?:>|>>)\s*["']?[^\s"']*\.(?:uasset|umap|psd|psb|blend|terrain)\b/i;
-
-// Inline script file-write patterns when running python/node one-liners directly against binary assets
-const SCRIPT_DIRECT_WRITE_RE =
-  /\b(python|py|node)\b[\s\S]*\b(write_bytes|write_text|writeFileSync|writeFile|createWriteStream|unlink|rmtree|shutil\.copy|shutil\.move|os\.remove|open\s*\([^)]*['"][wbax+]+['"])/i;
-
-function isDirectBinaryAssetMutation(toolName: string, input: Record<string, unknown>): string | null {
-  if (toolName === "write" || toolName === "edit") {
-    const targetPath = String(input.path ?? input.file_path ?? "");
-    if (BINARY_DCC_ASSET_RE.test(targetPath)) return targetPath;
-  }
-  if (toolName === "bash" || toolName === "powershell") {
-    const cmd = String(input.command ?? "");
-    if (!BINARY_DCC_ASSET_RE.test(cmd)) return null;
-    if (CONTROLLED_BRIDGE_CLI_RE.test(cmd) && !SHELL_MUTATION_RE.test(cmd)) {
-      return null;
-    }
-    if (SHELL_MUTATION_RE.test(cmd) || SCRIPT_DIRECT_WRITE_RE.test(cmd)) {
-      return cmd.slice(0, 140);
-    }
-  }
-  return null;
-}
-
 function isPidAlive(pid: number): boolean {
   try {
     process.kill(pid, 0);
@@ -106,11 +74,11 @@ export default function dccMutexExtension(pi: ExtensionAPI) {
 
   pi.on("tool_call", async (event, ctx) => {
     const { toolName, toolCallId, input } = event;
-    const guardedTarget = isDirectBinaryAssetMutation(toolName, (input ?? {}) as Record<string, unknown>);
+    const guardedTarget = findAssetChange(toolName, (input ?? {}) as Record<string, unknown>);
     if (guardedTarget) {
       return {
         block: true,
-        reason: `[dcc-mutex:UASSET_GUARD_BLOCKED] Direct file/shell mutation of binary DCC asset blocked (${guardedTarget}). Route binary DCC edits through controlled host MCP/bridge tools only.`,
+        reason: `[dcc-mutex:UASSET_GUARD_BLOCKED] 已拦截：不能直接改写、覆盖或删除二进制资产文件（${guardedTarget}）。请改用对应软件的 MCP 或桥接工具；确实需要时，请用户自己操作。`,
       };
     }
 
