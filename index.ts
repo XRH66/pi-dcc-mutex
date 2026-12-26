@@ -2,6 +2,7 @@
 // Upstream 3-tier lock arbitrator slot (L2 Desktop -> L1 Host -> L0 Binary Asset Guard)
 // Calibrated for @earendil-works/pi-coding-agent >= 1.10.0 on Win11 x64:
 // - Blocks direct changes to binary DCC assets from file tools, shell commands and task verify commands (assetGuard.ts)
+// - Connects running software to a session and keeps sessions and the user out of each other's way (software.ts)
 // - Reserves clean L2/L1 lock slots for future DCC / CUA integrations (zero overhead while no DCC MCP is active)
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -9,6 +10,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as os from "node:os";
 import { findAssetChange } from "./assetGuard.ts";
+import { registerSoftware, type SoftwareOptions } from "./software.ts";
 
 type LockTier = "L2_DESKTOP" | "L1_HOST" | "L0_ASSET";
 
@@ -54,7 +56,8 @@ function isPidAlive(pid: number): boolean {
   }
 }
 
-export default function dccMutexExtension(pi: ExtensionAPI) {
+export default function dccMutexExtension(pi: ExtensionAPI, options: { software?: SoftwareOptions } = {}) {
+  const checkSoftware = registerSoftware(pi, options.software);
   fs.mkdirSync(LOCK_DIR, { recursive: true });
   const activeLeases = new Map<string, { files: string[]; timer: NodeJS.Timeout }>();
 
@@ -81,6 +84,9 @@ export default function dccMutexExtension(pi: ExtensionAPI) {
         reason: `[dcc-mutex:UASSET_GUARD_BLOCKED] 已拦截：不能直接改写、覆盖或删除二进制资产文件（${guardedTarget}）。请改用对应软件的 MCP 或桥接工具；确实需要时，请用户自己操作。`,
       };
     }
+
+    const softwareReason = await checkSoftware(toolName, toolCallId, (input ?? {}) as Record<string, unknown>, ctx);
+    if (softwareReason !== null) return { block: true, reason: softwareReason };
 
     const required = resolveRequiredLocks(toolName);
     if (required.length === 0) return;
