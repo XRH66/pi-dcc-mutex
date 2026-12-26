@@ -35,6 +35,8 @@ const SCRIPT_WRITE = new RegExp([
 ].join("|"), "i");
 /** Bridges that legitimately run code against assets. */
 const BRIDGE = /\b(?:blender_ctl\.py|gaea_ctl\.py|Gaea\.Swarm\.exe|blender\.exe)/i;
+/** One call of an Oxherd connector script with its arguments: the code in them runs inside the software, not on the file. Ends at the line break: the next line is another command. */
+const CONNECTOR_CALL = /\bnode(?:\.exe)?["']?(?:[ \t]|[\\`]\r?\n)+(?:"[^"]*|'[^']*|\S*)connectors[\\/][a-z0-9-]+[\\/]ctl\.mjs["']?(?:(?:[ \t]|[\\`]\r?\n)+(?:"(?:\\.|[^"\\])*"|'[^']*'|[^\s;&|<>"']+))*/gi;
 const READS = /\bopen\s*\(|\.read|readFile|\bget-content\b|\bcat\b|\bstat\b|\blen\s*\(/i;
 
 interface Stage {
@@ -200,7 +202,8 @@ function changesAsset(text: string, variables: string[], pipedAsset: boolean, de
 }
 
 /** Inline Python, Node or .NET code: a write call in the same statement as an asset path (or a variable holding one). */
-function scriptChangesAsset(text: string, variables: string[]): boolean {
+function scriptChangesAsset(command: string, variables: string[]): boolean {
+  const text = command.replace(CONNECTOR_CALL, " ");
   if (!SCRIPT_HOST.test(text) || BRIDGE.test(text)) return false;
   const held = variables.length > 0 ? new RegExp(`\\b(?:${variables.join("|")})\\b`) : null;
   return text.split(/[;\n]/).some((line) => SCRIPT_WRITE.test(line) && (ASSET.test(line) || (held?.test(line) ?? false)));

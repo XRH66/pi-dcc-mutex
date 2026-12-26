@@ -3,7 +3,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { commandChangesAsset, findAssetChange } from "./assetGuard.ts";
 
+const CTL = 'node "C:/Program Files/Oxherd/connectors/photoshop/ctl.mjs"';
 const BLOCKED = [
+  `${CTL} layers; rm a.psd`,
+  `${CTL} status\nnode -e "fs.unlinkSync('a.psd')"`,
+  `node -e "require('fs').writeFileSync('a.psd','')"; ${CTL} status`,
   "rm scene.blend",
   'rm -f "my files/scene.blend"',
   "/bin/rm ./a.uasset",
@@ -47,6 +51,9 @@ const BLOCKED = [
   "blender_ctl.py save a.blend; rm a.blend",
 ];
 const ALLOWED = [
+  `${CTL} eval \\\n  "var f = new File('a.psd'); f.open('w')"`,
+  `${CTL} eval "var f = new File('a.txt'); f.open('w'); savePsdCopy(app.activeDocument, 'a.psd')"`,
+  `cat > edit.jsx <<'EOF'\nvar f = new File('a.psd'); f.open('w');\nEOF\n${CTL} script edit.jsx`,
   "Import-PowerShellDataFile build.psd1; Remove-Item tmp.txt",
   "Copy-Item module.psd1 out/module.psd1",
   "python -c \"import scanpy as sc; sc.pl.umap(d); open('out.txt','w')\"",
@@ -90,5 +97,7 @@ test("很长或没收尾的命令也很快有结果", () => {
   commandChangesAsset(`${"echo a.blend | cat; ".repeat(5000)}rm "`);
   commandChangesAsset(`${"$(".repeat(3000)} a.blend`);
   commandChangesAsset(`python -c "${"open(".repeat(5000)}a.blend`);
+  commandChangesAsset(`${CTL} ${'"x'.repeat(5000)} a.psd`);
+  commandChangesAsset(`${"node connectors/".repeat(5000)} a.psd`);
   assert.ok(Date.now() - started < 3000, `${Date.now() - started} ms`);
 });
