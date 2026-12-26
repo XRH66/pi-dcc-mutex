@@ -1,6 +1,6 @@
 {
   "name": "pi-dcc-mutex",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Guard that blocks direct shell/file writes to binary DCC assets (.uasset, .blend, .psd ...).",
   "license": "MIT",
   "type": "module",
