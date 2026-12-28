@@ -1,3 +1,14 @@
+> **本仓库已停止更新，11 个扩展合并到了 [oxherd-extensions](https://github.com/XRH66/oxherd-extensions)。** 换过去要先卸掉这个，否则会加载两遍：
+>
+> ```bash
+> pi remove git:github.com/XRH66/pi-dcc-mutex
+> pi install git:github.com/XRH66/oxherd-extensions
+> ```
+>
+> 只想用其中几个，见[新仓库的说明](https://github.com/XRH66/oxherd-extensions#只用其中几个)。
+>
+> This repository is archived. Development continues in [oxherd-extensions](https://github.com/XRH66/oxherd-extensions).
+
 # pi-dcc-mutex
 
 > 保护 Unreal、Blender、Photoshop 等软件的二进制资产文件不被模型直接改写；在 Oxherd 里让智能体接入并操作 Photoshop、Blender 等软件。
