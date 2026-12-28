@@ -1,8 +1,8 @@
 # pi-dcc-mutex
 
-> 禁止模型直接改写 Unreal、Blender、Photoshop 等软件的二进制资产文件。
+> 保护 Unreal、Blender、Photoshop 等软件的二进制资产文件不被模型直接改写；在 Oxherd 里让智能体接入并操作 Photoshop、Blender 等软件。
 >
-> Guard that blocks direct shell/file writes to binary DCC assets (.uasset, .blend, .psd ...).
+> Guard that blocks direct shell/file writes to binary DCC assets (.uasset, .blend, .psd ...) and lets agents attach to and operate Photoshop, Blender and other software in Oxherd.
 
 ## 功能
 
@@ -19,9 +19,15 @@
 - 接入、断开、用户在界面里运行的动作，都会在下一句话时告诉智能体，不改系统提示，不影响提示缓存。
 - 一个软件同一时间只给一个对话，要转过来先问用户。
 - 你已经自己打开着软件时，直接接那个；断开后它原样留着，要关会先问你。
+- 装着或开着几个版本、分不清要哪个时，会在对话里让你选；也可以直接说“用 Photoshop 2026”。选过的下次默认用它。没找到软件时会请你指定所在的文件夹；连不上时会说清是什么原因。
+- 控制软件用到的脚本、技能和 MCP 在 Oxherd 里管理。只给某个软件用的 MCP 接入时才连接，断开就撤掉。
 - 接着的时候不能强行结束软件，也不能用会重启它的命令，免得丢掉没保存的内容。
 - 用户自己操作软件时，智能体的改动排队等交还（可以在 Oxherd 的设置里改成只看不改，或照常做）。
 - 谁在用、谁在操作由 Oxherd 的界面服务记录，本扩展只去问它；没有 Oxherd 时不登记这个工具。
+
+## 在 Oxherd 里
+
+必带。不带它时，`.psd`、`.blend` 这类二进制资产文件可以被直接改写，智能体也不能接入并操作 Photoshop、Blender 等软件。
 
 ## 安装
 

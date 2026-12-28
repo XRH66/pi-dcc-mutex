@@ -1,4 +1,4 @@
-// starter-slice1/extensions/dcc-mutex/index.ts
+// extensions/dcc-mutex/index.ts
 // Upstream 3-tier lock arbitrator slot (L2 Desktop -> L1 Host -> L0 Binary Asset Guard)
 // Calibrated for @earendil-works/pi-coding-agent >= 1.10.0 on Win11 x64:
 // - Blocks direct changes to binary DCC assets from file tools, shell commands and task verify commands (assetGuard.ts)
